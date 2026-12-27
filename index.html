@@ -33,15 +33,15 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 </head>
 <body>
 <header>
-  <h1>Nimani yuklaymiz?</h1>
-  <p>Bo‘limni tanlang, natija chatga keladi.</p>
+  <h1 id="title"></h1>
+  <p id="subtitle"></p>
 </header>
 <div class="grid" id="grid"></div>
 <div class="panel">
   <label for="value" id="label"></label>
   <div class="row">
     <input id="value" autocomplete="off">
-    <button class="paste" id="paste" aria-label="Qo‘yish">📋</button>
+    <button class="paste" id="paste">📋</button>
   </div>
   <div id="error" role="alert"></div>
   <button class="go" id="go"></button>
@@ -50,47 +50,66 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 const tg = window.Telegram.WebApp;
 tg.ready(); tg.expand();
 const $ = id => document.getElementById(id);
+const lang = new URLSearchParams(location.search).get("lang");
+const n = {ru: 1, en: 2}[lang] || 0;
+document.documentElement.lang = ["uz", "ru", "en"][n];
+const t = list => list[n];
+
+$("title").textContent = t(["Nimani yuklaymiz?", "Что скачаем?", "What shall we download?"]);
+$("subtitle").textContent = t(["Bo‘limni tanlang, natija chatga keladi.",
+  "Выберите раздел, результат придёт в чат.", "Pick a section, the result arrives in the chat."]);
+$("paste").setAttribute("aria-label", t(["Qo‘yish", "Вставить", "Paste"]));
+
 const items = [
- {type:"link", icon:"▶", name:"YouTube", note:"Video va Shorts", color:"#e5252a", label:"YouTube havolasi"},
- {type:"link", icon:"📷", name:"Instagram", note:"Reels va rasmlar", color:"#c13584", label:"Instagram havolasi"},
- {type:"link", icon:"♪", name:"TikTok", note:"Video va rasmlar", color:"#0e9f9a", label:"TikTok havolasi"},
- {type:"live", icon:"◎", name:"Live Photo", note:"Harakatli rasm", color:"#e8830c", label:"Post havolasi"},
- {type:"music", icon:"🎵", name:"Musiqa", note:"Nomi bo‘yicha topish", color:"#6c4cf1", label:"Ijrochi va qo‘shiq nomi"}
+ {type:"link", icon:"▶", name:"YouTube", color:"#e5252a",
+  note:["Video va Shorts","Видео и Shorts","Videos and Shorts"],
+  label:["YouTube havolasi","Ссылка YouTube","YouTube link"]},
+ {type:"link", icon:"📷", name:"Instagram", color:"#c13584",
+  note:["Reels va rasmlar","Reels и фото","Reels and photos"],
+  label:["Instagram havolasi","Ссылка Instagram","Instagram link"]},
+ {type:"link", icon:"♪", name:"TikTok", color:"#0e9f9a",
+  note:["Video va rasmlar","Видео и фото","Videos and photos"],
+  label:["TikTok havolasi","Ссылка TikTok","TikTok link"]},
+ {type:"live", icon:"◎", name:"Live Photo", color:"#e8830c",
+  note:["Harakatli rasm","Живое фото","Moving photo"],
+  label:["Post havolasi","Ссылка на пост","Post link"]},
+ {type:"music", icon:"🎵", name:["Musiqa","Музыка","Music"], color:"#6c4cf1",
+  note:["Nomi bo‘yicha topish","Поиск по названию","Find by name"],
+  label:["Ijrochi va qo‘shiq nomi","Исполнитель и название","Artist and song title"]}
 ];
 let current;
+
 function select(item, tile) {
   current = item;
-  document.querySelectorAll(".tile").forEach(t => t.setAttribute("aria-pressed", t === tile));
+  document.querySelectorAll(".tile").forEach(x => x.setAttribute("aria-pressed", x === tile));
   document.body.style.setProperty("--c", item.color);
-  $("label").textContent = item.label;
-  $("value").placeholder = item.type === "music" ? "Qo‘shiq nomi" : "https://...";
+  $("label").textContent = t(item.label);
+  $("value").placeholder = item.type === "music"
+    ? t(["Qo‘shiq nomi", "Название песни", "Song title"]) : "https://...";
   $("value").value = "";
   $("error").textContent = "";
-  $("go").textContent = item.type === "music" ? "Qidirish" : "Yuklab olish";
+  $("go").textContent = item.type === "music"
+    ? t(["Qidirish", "Найти", "Search"]) : t(["Yuklab olish", "Скачать", "Download"]);
 }
+
 items.forEach((item, i) => {
   const tile = document.createElement("button");
+  const name = Array.isArray(item.name) ? t(item.name) : item.name;
   tile.className = "tile";
   tile.style.setProperty("--k", item.color);
-  tile.innerHTML = `<i>${item.icon}</i><b>${item.name}</b><small>${item.note}</small>`;
+  tile.innerHTML = `<i>${item.icon}</i><b>${name}</b><small>${t(item.note)}</small>`;
   tile.onclick = () => { select(item, tile); tg.HapticFeedback?.selectionChanged(); };
   $("grid").append(tile);
   if (i === 0) select(item, tile);
 });
+
 $("paste").onclick = async () => {
   try { $("value").value = await navigator.clipboard.readText(); }
-  catch { $("error").textContent = "Maydonni bosib turib, “Qo‘yish”ni tanlang."; }
-};
-function send() {
-  const value = $("value").value.trim();
-  if (!value) { $("error").textContent = "Maydonni to‘ldiring."; return; }
-  if (current.type !== "music" && !value.startsWith("http")) {
-    $("error").textContent = "Havola https:// bilan boshlanishi kerak."; return;
+  catch {
+    $("error").textContent = t(["Maydonni bosib turib, “Qo‘yish”ni tanlang.",
+      "Удерживайте поле и выберите «Вставить».", "Long-press the field and choose Paste."]);
   }
-  tg.sendData(JSON.stringify({type: current.type, value}));
-}
-$("go").onclick = send;
-$("value").onkeydown = e => { if (e.key === "Enter") send(); };
-</script>
-</body>
-</html>
+};
+
+function send() {
+  const value =
