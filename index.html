@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uz" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuklovchi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--text:var(--tg-theme-text-color,#14181f);
+--soft:var(--tg-theme-secondary-bg-color,#eef1f5);--hint:var(--tg-theme-hint-color,#6b7480)}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 16px;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
+h1{margin:0 0 4px;font-size:30px}
+p{margin:0 0 18px;color:var(--hint)}
+.item{margin-bottom:10px;background:var(--soft);border-radius:18px;overflow:hidden;border-left:8px solid var(--c)}
+.head{all:unset;box-sizing:border-box;display:block;width:100%;padding:18px 16px;cursor:pointer;font-size:19px;font-weight:700}
+.head small{display:block;font-size:13px;font-weight:400;color:var(--hint)}
+.body{display:none;padding:0 16px 16px}
+.open .body{display:block}
+input{width:100%;padding:14px;border:2px solid transparent;border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
+input:focus{outline:0;border-color:var(--c)}
+.go{width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;background:var(--c);color:#fff;font:700 16px system-ui,sans-serif}
+.error{margin-top:8px;color:#e5484d;font-size:14px}
+</style>
+</head>
+<body>
+<h1>Yuklovchi</h1>
+<p>Bo‘limni tanlang. Natija chatga keladi.</p>
+<main id="list"></main>
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+const items = [
+ ["link","YouTube","Video va Shorts","#e62117","YouTube havolasi"],
+ ["link","Instagram","Reels va rasmlar","#c13584","Instagram havolasi"],
+ ["link","TikTok","Video va rasmlar","#0f9d9a","TikTok havolasi"],
+ ["music","Musiqa","Nomi bo‘yicha qidirish","#6c4cf1","Ijrochi va qo‘shiq nomi"],
+ ["live","Live Photo","Harakatli rasmni yuklash","#e8890c","Post havolasi"]
+];
+for (const [type, name, note, color, hint] of items) {
+  const el = document.createElement("section");
+  el.className = "item";
+  el.style.setProperty("--c", color);
+  el.innerHTML = `<button class="head">${name}<small>${note}</small></button>
+    <div class="body"><input placeholder="${hint}" aria-label="${hint}">
+    <button class="go">${type === "music" ? "Qidirish" : "Yuklash"}</button>
+    <div class="error" role="alert"></div></div>`;
+  el.querySelector(".head").onclick = () => {
+    document.querySelectorAll(".item").forEach(x => x !== el && x.classList.remove("open"));
+    el.classList.toggle("open");
+  };
+  el.querySelector(".go").onclick = () => {
+    const value = el.querySelector("input").value.trim();
+    const error = el.querySelector(".error");
+    if (!value) { error.textContent = "Maydonni to‘ldiring."; return; }
+    if (type !== "music" && !value.startsWith("http")) {
+      error.textContent = "Havola https:// bilan boshlanishi kerak."; return;
+    }
+    tg.sendData(JSON.stringify({type, value}));
+  };
+  document.getElementById("list").append(el);
+}
+</script>
+</body>
+</html>
