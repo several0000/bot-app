@@ -7,90 +7,116 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:480px;padding:20px 16px;background:var(--tg-theme-bg-color,#f3f5f9);color:var(--tg-theme-text-color,#111827);font:16px/1.4 system-ui,sans-serif}
-h1{margin:0 0 16px;font-size:26px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{padding:18px 14px;border:3px solid transparent;border-radius:20px;background:var(--k);color:#fff;font:700 18px system-ui,sans-serif;text-align:left;cursor:pointer}
-.tile:last-child{grid-column:1/-1}
-.tile.on{border-color:var(--tg-theme-text-color,#111827)}
-label{display:block;margin:18px 0 8px;font-weight:700}
-input{width:100%;padding:15px;border:2px solid #9ca3af;border-radius:14px;background:var(--tg-theme-secondary-bg-color,#fff);color:inherit;font:inherit}
-#go{width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;background:#2563eb;color:#fff;font:700 17px system-ui,sans-serif;cursor:pointer}
-#error{margin-top:10px;color:#e5484d}
+body{margin:0 auto;max-width:480px;padding:16px 14px 170px;background:var(--tg-theme-bg-color,#f3f5f9);color:var(--tg-theme-text-color,#111827);font:16px/1.4 system-ui,sans-serif}
+h2{margin:18px 0 10px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{min-height:88px;padding:10px 4px;border:3px solid transparent;border-radius:18px;background:var(--tg-theme-secondary-bg-color,#fff);color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
+.tile span{display:block;font-size:28px;margin-bottom:4px}
+.tile.on{border-color:#2563eb}
+#panel{display:none;position:fixed;left:0;right:0;bottom:0;padding:14px;background:var(--tg-theme-secondary-bg-color,#fff);border-radius:20px 20px 0 0;box-shadow:0 -4px 20px #0003}
+label{display:block;margin-bottom:8px;font-weight:700}
+input{width:100%;padding:14px;border:2px solid #9ca3af;border-radius:12px;background:var(--tg-theme-bg-color,#fff);color:inherit;font:inherit}
+#go{width:100%;margin-top:10px;padding:15px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:700 16px system-ui,sans-serif}
+#error{color:#e5484d;font-size:14px}
 </style>
 </head>
 <body>
-<h1 id="title">Nimani yuklaymiz?</h1>
-<div class="grid">
-  <button class="tile on" data-type="link" style="--k:#d92026">▶ YouTube</button>
-  <button class="tile" data-type="link" style="--k:#b42d76">📷 Instagram</button>
-  <button class="tile" data-type="link" style="--k:#0b7f7b">♪ TikTok</button>
-  <button class="tile" data-type="live" style="--k:#b96509">◎ Live Photo</button>
-  <button class="tile" data-type="music" style="--k:#5b3fd6">🎵 <span id="music">Musiqa</span></button>
+<main id="app"></main>
+<div id="panel">
+  <label id="label" for="value"></label>
+  <input id="value" autocomplete="off">
+  <div id="error" role="alert"></div>
+  <button id="go"></button>
 </div>
-<label id="label" for="value">Havolani qo‘ying</label>
-<input id="value" autocomplete="off" placeholder="https://...">
-<button id="go">Yuklab olish</button>
-<div id="error" role="alert"></div>
 <script>
 window.onerror = function (message, source, line) {
-  document.getElementById("error").textContent = "XATO: " + message + " (qator " + line + ")";
+  document.body.insertAdjacentText("afterbegin", "XATO: " + message + " (" + line + ") ");
 };
-
-var lang = new URLSearchParams(location.search).get("lang");
-var n = lang === "ru" ? 1 : lang === "en" ? 2 : 0;
-var words = {
-  title: ["Nimani yuklaymiz?", "Что скачаем?", "What shall we download?"],
-  music: ["Musiqa", "Музыка", "Music"],
-  link: ["Havolani qo‘ying", "Вставьте ссылку", "Paste the link"],
-  song: ["Ijrochi yoki qo‘shiq nomi", "Исполнитель или название", "Artist or song title"],
-  download: ["Yuklab olish", "Скачать", "Download"],
-  search: ["Qidirish", "Найти", "Search"],
-  empty: ["Maydonni to‘ldiring.", "Заполните поле.", "Fill in the field."],
-  bad: ["Havola https:// bilan boshlanishi kerak.", "Ссылка должна начинаться с https://", "The link must start with https://"],
-  telegram: ["Ilovani botdagi tugmadan oching.", "Откройте приложение кнопкой в боте.", "Open the app from the bot button."]
-};
-
-function byId(id) { return document.getElementById(id); }
 var tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
+var lang = new URLSearchParams(location.search).get("lang");
+var n = lang === "ru" ? 1 : lang === "en" ? 2 : 0;
+function t(list) { return typeof list === "string" ? list : list[n]; }
+function byId(id) { return document.getElementById(id); }
 
-var type = "link";
-function show() {
-  var music = type === "music";
-  byId("title").textContent = words.title[n];
-  byId("music").textContent = words.music[n];
-  byId("label").textContent = words[music ? "song" : "link"][n];
-  byId("go").textContent = words[music ? "search" : "download"][n];
-  byId("value").placeholder = music ? "" : "https://...";
-  byId("error").textContent = "";
+var link = ["Havolani qo‘ying", "Вставьте ссылку", "Paste the link"];
+// [belgi, nom, turi, buyruq, maydon yozuvi, maydon majburiymi]
+var sections = [
+ [["Yuklash", "Скачать", "Download"], [
+  ["▶️", "YouTube", "link", "", link, true],
+  ["📷", "Instagram", "link", "", link, true],
+  ["🎶", "TikTok", "link", "", link, true],
+  ["🖼", "Live Photo", "live", "", link, true],
+  ["🎵", ["Musiqa", "Музыка", "Music"], "music", "", ["Ijrochi yoki qo‘shiq", "Исполнитель или песня", "Artist or song"], true]
+ ]],
+ [["AI yordamchi", "AI помощник", "AI assistant"], [
+  ["🤖", "AI agent", "cmd", "/ai ", ["Nima xohlaysiz?", "Что вы хотите?", "What would you like?"], true],
+  ["🎧", ["Kayfiyat", "Настроение", "Mood"], "cmd", "/mood ", ["Kayfiyat (ixtiyoriy)", "Настроение (необязательно)", "Mood (optional)"], false],
+  ["📄", ["Xulosa", "Пересказ", "Summary"], "cmd", "/summary ", link, true]
+ ]],
+ [["Asboblar", "Инструменты", "Tools"], [
+  ["⭕️", ["Dumaloq", "Кружок", "Round"], "cmd", "/round"],
+  ["✂️", ["Kesish", "Обрезка", "Cut"], "cmd", "/cut"],
+  ["📝", ["Matnga", "В текст", "To text"], "cmd", "/text"],
+  ["💬", "Sub UZ", "cmd", "/sub uz"],
+  ["💬", "Sub RU", "cmd", "/sub ru"],
+  ["💬", "Sub EN", "cmd", "/sub en"]
+ ]],
+ [["Mening", "Моё", "Mine"], [
+  ["🔥", "TOP", "cmd", "/top"],
+  ["❤️", ["Sevimlilar", "Избранное", "Favorites"], "cmd", "/favorites"],
+  ["🎞", ["Sifat", "Качество", "Quality"], "cmd", "/quality"],
+  ["🔗", ["Taklif", "Пригласить", "Invite"], "cmd", "/invite"],
+  ["🌐", ["Til", "Язык", "Language"], "cmd", "/language"]
+ ]]
+];
+var current = null;
+
+function send(type, value) {
+  try { tg.sendData(JSON.stringify({ type: type, value: value })); }
+  catch (e) { alert(t(["Botdagi tugmadan oching.", "Откройте кнопкой в боте.", "Open from the bot button."])); }
 }
 
-var tiles = document.querySelectorAll(".tile");
-tiles.forEach(function (tile) {
-  tile.onclick = function () {
-    tiles.forEach(function (x) { x.classList.remove("on"); });
-    tile.classList.add("on");
-    type = tile.getAttribute("data-type");
-    byId("value").value = "";
-    show();
-  };
+function choose(item, tile) {
+  document.querySelectorAll(".tile").forEach(function (x) { x.classList.remove("on"); });
+  tile.classList.add("on");
+  if (!item[4]) { byId("panel").style.display = "none"; send(item[2], item[3]); return; }
+  current = item;
+  byId("panel").style.display = "block";
+  byId("label").textContent = t(item[4]);
+  byId("value").value = "";
+  byId("error").textContent = "";
+  byId("go").textContent = t(["Yuborish", "Отправить", "Send"]);
+}
+
+sections.forEach(function (section) {
+  var title = document.createElement("h2");
+  title.textContent = t(section[0]);
+  var grid = document.createElement("div");
+  grid.className = "grid";
+  section[1].forEach(function (item) {
+    var tile = document.createElement("button");
+    var icon = document.createElement("span");
+    tile.className = "tile";
+    icon.textContent = item[0];
+    tile.append(icon, t(item[1]));
+    tile.onclick = function () { choose(item, tile); };
+    grid.append(tile);
+  });
+  byId("app").append(title, grid);
 });
 
 byId("go").onclick = function () {
   var value = byId("value").value.trim();
-  if (!value) { byId("error").textContent = words.empty[n]; return; }
-  if (type !== "music" && value.indexOf("http") !== 0) {
-    byId("error").textContent = words.bad[n];
-    return;
-  }
-  try {
-    tg.sendData(JSON.stringify({ type: type, value: value }));
-  } catch (e) {
-    byId("error").textContent = words.telegram[n];
+  var needsLink = current[4] === link;
+  if (current[5] && !value) {
+    byId("error").textContent = t(["Maydonni to‘ldiring.", "Заполните поле.", "Fill in the field."]);
+  } else if (needsLink && value.indexOf("http") !== 0) {
+    byId("error").textContent = t(["Havola https:// bilan boshlansin.", "Ссылка должна начинаться с https://", "The link must start with https://"]);
+  } else {
+    send(current[2], current[3] + value);
   }
 };
-show();
 </script>
 </body>
 </html>
