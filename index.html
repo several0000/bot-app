@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:480px;padding:16px 14px 170px;background:var(--tg-theme-bg-color,#f3f5f9);color:var(--tg-theme-text-color,#111827);font:16px/1.4 system-ui,sans-serif}
+body{margin:0 auto;max-width:480px;padding:16px 14px 190px;background:var(--tg-theme-bg-color,#f3f5f9);color:var(--tg-theme-text-color,#111827);font:16px/1.4 system-ui,sans-serif}
 h2{margin:18px 0 10px;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{min-height:88px;padding:10px 4px;border:3px solid transparent;border-radius:18px;background:var(--tg-theme-secondary-bg-color,#fff);color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
@@ -24,7 +24,7 @@ input{width:100%;padding:14px;border:2px solid #9ca3af;border-radius:12px;backgr
 <main id="app"></main>
 <div id="panel">
   <label id="label" for="value"></label>
-  <input id="value" autocomplete="off">
+  <input id="value" autocomplete="off" maxlength="1000">
   <div id="error" role="alert"></div>
   <button id="go"></button>
 </div>
@@ -40,6 +40,7 @@ function t(list) { return typeof list === "string" ? list : list[n]; }
 function byId(id) { return document.getElementById(id); }
 
 var link = ["Havolani qo‘ying", "Вставьте ссылку", "Paste the link"];
+var note = ["Xabaringiz", "Ваше сообщение", "Your message"];
 // [belgi, nom, turi, buyruq, maydon yozuvi, maydon majburiymi]
 var sections = [
  [["Yuklash", "Скачать", "Download"], [
@@ -58,6 +59,8 @@ var sections = [
   ["⭕️", ["Dumaloq", "Кружок", "Round"], "cmd", "/round"],
   ["✂️", ["Kesish", "Обрезка", "Cut"], "cmd", "/cut"],
   ["📝", ["Matnga", "В текст", "To text"], "cmd", "/text"],
+  ["🔔", "Ringtone", "cmd", "/ringtone"],
+  ["📦", ["Siqish", "Сжать", "Compress"], "cmd", "/compress"],
   ["💬", "Sub UZ", "cmd", "/sub uz"],
   ["💬", "Sub RU", "cmd", "/sub ru"],
   ["💬", "Sub EN", "cmd", "/sub en"]
@@ -66,8 +69,14 @@ var sections = [
   ["🔥", "TOP", "cmd", "/top"],
   ["❤️", ["Sevimlilar", "Избранное", "Favorites"], "cmd", "/favorites"],
   ["🎞", ["Sifat", "Качество", "Quality"], "cmd", "/quality"],
-  ["🔗", ["Taklif", "Пригласить", "Invite"], "cmd", "/invite"],
-  ["🌐", ["Til", "Язык", "Language"], "cmd", "/language"]
+  ["🔗", ["Taklif qilish", "Пригласить", "Invite"], "cmd", "/invite"],
+  ["🌐", ["Til", "Язык", "Language"], "cmd", "/language"],
+  ["🔒", ["Maxfiylik", "Приватность", "Privacy"], "cmd", "/privacy"]
+ ]],
+ [["Admin bilan bog‘lanish", "Связь с админом", "Contact admin"], [
+  ["📢", ["Reklama", "Реклама", "Advertising"], "cmd", "/feedback [REKLAMA] ", note, true],
+  ["💡", ["Taklif", "Предложение", "Suggestion"], "cmd", "/feedback [TAKLIF] ", note, true],
+  ["🛠", ["Bot buyurtma", "Заказать бота", "Order a bot"], "cmd", "/feedback [BUYURTMA] ", note, true]
  ]]
 ];
 var current = null;
@@ -108,10 +117,9 @@ sections.forEach(function (section) {
 
 byId("go").onclick = function () {
   var value = byId("value").value.trim();
-  var needsLink = current[4] === link;
   if (current[5] && !value) {
     byId("error").textContent = t(["Maydonni to‘ldiring.", "Заполните поле.", "Fill in the field."]);
-  } else if (needsLink && value.indexOf("http") !== 0) {
+  } else if (current[4] === link && value.indexOf("http") !== 0) {
     byId("error").textContent = t(["Havola https:// bilan boshlansin.", "Ссылка должна начинаться с https://", "The link must start with https://"]);
   } else {
     send(current[2], current[3] + value);
