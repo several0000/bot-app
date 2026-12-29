@@ -80,7 +80,12 @@ var sections = [
  ]]
 ];
 var current = null;
-
+sections.push([["Kino", "Кино", "Movies"], [
+  ["🎬", ["Kinolar", "Фильмы", "Movies"], "cmd", "/kino"],
+  ["🔎", ["Kino qidirish", "Поиск фильма", "Find a movie"], "cmd", "/kino ",
+   ["Kino nomi", "Название фильма", "Movie title"], true]
+]]);
+  
 function send(type, value) {
   try { tg.sendData(JSON.stringify({ type: type, value: value })); }
   catch (e) { alert(t(["Botdagi tugmadan oching.", "Откройте кнопкой в боте.", "Open from the bot button."])); }
